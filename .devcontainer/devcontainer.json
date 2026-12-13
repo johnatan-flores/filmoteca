@@ -1,0 +1,15 @@
+{
+  "name": "Filmoteca",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+  "features": {
+    "ghcr.io/devcontainers/features/dotnet:2": { "version": "10.0" },
+    "ghcr.io/devcontainers/features/node:1": { "version": "lts" }
+  },
+  "postCreateCommand": "dotnet tool install --global dotnet-ef && echo 'export PATH=\"$PATH:$HOME/.dotnet/tools\"' >> ~/.bashrc",
+  "forwardPorts": [5000, 4200],
+  "customizations": {
+    "vscode": {
+      "extensions": ["ms-dotnettools.csdevkit", "angular.ng-template"]
+    }
+  }
+}
