@@ -34,3 +34,5 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--destaque); 
 
 .erro { background: #7f1d1d55; border: 1px solid #b91c1c; padding: .75rem 1rem; border-radius: 8px; }
 .info { color: var(--texto-suave); }
+
+.sucesso { background: #14532d66; border: 1px solid var(--ok); padding: .75rem 1rem; border-radius: 8px; margin: 0; }
