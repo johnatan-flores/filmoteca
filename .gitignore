@@ -489,3 +489,6 @@ $RECYCLE.BIN/
 # ferramenta de capturas
 ferramentas/capturas/node_modules/
 ferramentas/capturas/videos/
+
+# backups de dados pessoais
+ferramentas/migracao/*.json

@@ -19,7 +19,6 @@ public class FilmesController(FilmotecaContext db) : ControllerBase
         var pagina = filtro.Pagina ?? 1;
         var tamanho = filtro.TamanhoPagina ?? 20;
 
-        // Cada filtro só entra na consulta se foi informado; o EF gera um único SQL no final
         var query = db.Filmes.AsNoTracking().AsQueryable();
 
         if (filtro.Status is not null)
@@ -27,10 +26,11 @@ public class FilmesController(FilmotecaContext db) : ControllerBase
 
         if (!string.IsNullOrWhiteSpace(filtro.Termo))
         {
-            var padrao = $"%{filtro.Termo.Trim()}%";
+            // ToLower dos dois lados: busca sem diferenciar maiúsculas, igual no Postgres e no SQLite
+            var termo = filtro.Termo.Trim().ToLower();
             query = query.Where(f =>
-                EF.Functions.Like(f.Titulo, padrao) ||
-                (f.TituloOriginal != null && EF.Functions.Like(f.TituloOriginal, padrao)));
+                f.Titulo.ToLower().Contains(termo) ||
+                (f.TituloOriginal != null && f.TituloOriginal.ToLower().Contains(termo)));
         }
 
         if (!string.IsNullOrWhiteSpace(filtro.Genero))
@@ -50,20 +50,24 @@ public class FilmesController(FilmotecaContext db) : ControllerBase
 
         var desc = (filtro.Direcao ?? DirecaoOrdenacao.Desc) == DirecaoOrdenacao.Desc;
 
+        // "campo == null" primeiro: valores vazios sempre no fim (o Postgres colocaria NULL no topo em DESC)
         var ordenada = (filtro.OrdenarPor ?? OrdenacaoFilmes.Recentes) switch
         {
             OrdenacaoFilmes.Titulo => desc ? query.OrderByDescending(f => f.Titulo) : query.OrderBy(f => f.Titulo),
-            OrdenacaoFilmes.Ano => desc ? query.OrderByDescending(f => f.Ano) : query.OrderBy(f => f.Ano),
-            OrdenacaoFilmes.Nota => desc ? query.OrderByDescending(f => f.Nota) : query.OrderBy(f => f.Nota),
-            OrdenacaoFilmes.DataAssistido => desc ? query.OrderByDescending(f => f.DataAssistido) : query.OrderBy(f => f.DataAssistido),
+            OrdenacaoFilmes.Ano => desc
+                ? query.OrderBy(f => f.Ano == null).ThenByDescending(f => f.Ano)
+                : query.OrderBy(f => f.Ano == null).ThenBy(f => f.Ano),
+            OrdenacaoFilmes.Nota => desc
+                ? query.OrderBy(f => f.Nota == null).ThenByDescending(f => f.Nota)
+                : query.OrderBy(f => f.Nota == null).ThenBy(f => f.Nota),
+            OrdenacaoFilmes.DataAssistido => desc
+                ? query.OrderBy(f => f.DataAssistido == null).ThenByDescending(f => f.DataAssistido)
+                : query.OrderBy(f => f.DataAssistido == null).ThenBy(f => f.DataAssistido),
             _ => desc ? query.OrderByDescending(f => f.Id) : query.OrderBy(f => f.Id)
         };
 
-        // Desempate pelo Id: garante ordem estável entre páginas
-        var consultaFinal = ordenada.ThenBy(f => f.Id);
-
         var total = await query.CountAsync(ct);
-        var filmes = await consultaFinal
+        var filmes = await ordenada.ThenBy(f => f.Id)
             .Skip((pagina - 1) * tamanho)
             .Take(tamanho)
             .ToListAsync(ct);
@@ -82,13 +86,11 @@ public class FilmesController(FilmotecaContext db) : ControllerBase
     {
         var listas = await db.Filmes.AsNoTracking().Select(f => f.Generos).ToListAsync(ct);
 
-        var generos = listas
+        return Ok(listas
             .SelectMany(g => g)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .Order(StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
-        return Ok(generos);
+            .ToList());
     }
 
     // GET api/filmes/5

@@ -24,7 +24,8 @@ builder.Services.AddOpenApi(options =>
 });
 
 builder.Services.AddDbContext<FilmotecaContext>(opt =>
-    opt.UseSqlite(builder.Configuration.GetConnectionString("Filmoteca")));
+    opt.UseNpgsql(builder.Configuration.GetConnectionString("Filmoteca")
+        ?? throw new InvalidOperationException("Connection string Filmoteca não configurada (ConnectionStrings__Filmoteca).")));
 
 // ---------- TMDB ----------
 builder.Services.AddOptions<TmdbOptions>()
