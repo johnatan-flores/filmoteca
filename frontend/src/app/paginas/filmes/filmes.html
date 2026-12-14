@@ -1,0 +1,66 @@
+<section class="cabecalho">
+  <h1>Minha filmoteca</h1>
+  @if (resultado(); as r) {
+    <span class="contador">{{ r.totalItens }} filme(s)</span>
+  }
+</section>
+
+<div class="abas" role="tablist">
+  @for (aba of abas; track aba.valor) {
+    <button type="button" role="tab" [class.ativa]="status() === aba.valor"
+            [attr.aria-selected]="status() === aba.valor" (click)="definirStatus(aba.valor)">
+      {{ aba.rotulo }}
+    </button>
+  }
+</div>
+
+<div class="filtros">
+  <input type="search" placeholder="Buscar por título..." aria-label="Buscar por título"
+         [value]="termo()" (input)="definirTermo($any($event.target).value)" />
+
+  <select aria-label="Gênero" (change)="definirGenero($any($event.target).value)">
+    <option value="" [selected]="genero() === ''">Todos os gêneros</option>
+    @for (g of generos(); track g) {
+      <option [value]="g" [selected]="g === genero()">{{ g }}</option>
+    }
+  </select>
+
+  <select aria-label="Ordenação" (change)="definirOrdenacao($any($event.target).value)">
+    @for (o of ordenacoes; track o.valor) {
+      <option [value]="o.valor" [selected]="o.valor === ordenacao()">{{ o.rotulo }}</option>
+    }
+  </select>
+</div>
+
+@if (erro(); as mensagem) {
+  <p class="erro">{{ mensagem }}</p>
+}
+
+@if (carregando() && !resultado()) {
+  <p class="info">Carregando...</p>
+}
+
+@if (resultado(); as r) {
+  @if (r.itens.length === 0) {
+    <div class="vazio">
+      <p>Nenhum filme encontrado com esses filtros.</p>
+      <a routerLink="/adicionar" class="botao">+ Adicionar filme</a>
+    </div>
+  } @else {
+    <div class="grade" [class.atualizando]="carregando()">
+      @for (filme of r.itens; track filme.id) {
+        <app-cartao-filme [filme]="filme" />
+      }
+    </div>
+
+    @if (r.totalPaginas > 1) {
+      <nav class="paginacao" aria-label="Paginação">
+        <button type="button" class="botao secundario" [disabled]="r.pagina <= 1"
+                (click)="irPara(r.pagina - 1)">‹ Anterior</button>
+        <span>Página {{ r.pagina }} de {{ r.totalPaginas }}</span>
+        <button type="button" class="botao secundario" [disabled]="r.pagina >= r.totalPaginas"
+                (click)="irPara(r.pagina + 1)">Próxima ›</button>
+      </nav>
+    }
+  }
+}

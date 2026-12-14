@@ -1,0 +1,20 @@
+.cabecalho { display: flex; align-items: baseline; gap: 1rem; margin-bottom: 1rem; }
+h1 { margin: 0; font-size: 1.75rem; }
+.contador { color: var(--texto-suave); }
+
+.abas { display: flex; gap: .5rem; margin-bottom: 1rem; flex-wrap: wrap; }
+.abas button { background: var(--superficie); border: 1px solid var(--borda); border-radius: 999px;
+               padding: .4rem 1rem; cursor: pointer; }
+.abas button.ativa { background: var(--destaque); border-color: var(--destaque); color: #fff; }
+
+.filtros { display: grid; grid-template-columns: 1fr 220px 250px; gap: .75rem; margin-bottom: 1.5rem; }
+@media (max-width: 760px) { .filtros { grid-template-columns: 1fr; } }
+
+.grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+         gap: 1.25rem; transition: opacity .2s; }
+.grade.atualizando { opacity: .5; }
+
+.vazio { text-align: center; padding: 3rem 1rem; background: var(--superficie);
+         border: 1px dashed var(--borda); border-radius: var(--raio); }
+
+.paginacao { display: flex; justify-content: center; align-items: center; gap: 1rem; margin-top: 2rem; }
