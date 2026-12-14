@@ -1,0 +1,14 @@
+# Nada disso é necessário dentro da imagem (e alguns são sensíveis)
+.git
+.github
+.devcontainer
+docs
+ferramentas
+tests
+**/node_modules
+**/bin
+**/obj
+**/dist
+**/.angular
+**/*.db
+**/*.db-*

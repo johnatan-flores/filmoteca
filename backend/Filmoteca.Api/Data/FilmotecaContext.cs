@@ -1,11 +1,17 @@
 using Filmoteca.Api.Models;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace Filmoteca.Api.Data;
 
-public class FilmotecaContext(DbContextOptions<FilmotecaContext> options) : DbContext(options)
+public class FilmotecaContext(DbContextOptions<FilmotecaContext> options)
+    : DbContext(options), IDataProtectionKeyContext
 {
     public DbSet<Filme> Filmes => Set<Filme>();
+
+    // Chaves que assinam o cookie de login. No banco, sobrevivem a reinícios do container:
+    // sem isso, todo restart/sono do servidor desconectaria o admin.
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

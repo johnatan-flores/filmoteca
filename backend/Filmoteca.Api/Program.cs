@@ -5,11 +5,20 @@ using Filmoteca.Api.Auth;
 using Filmoteca.Api.Data;
 using Filmoteca.Api.Tmdb;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Plataformas como o Render informam a porta pela variável PORT
+var porta = Environment.GetEnvironmentVariable("PORT");
+if (!string.IsNullOrEmpty(porta))
+    builder.WebHost.UseUrls($"http://0.0.0.0:{porta}");
+
+var emTestes = builder.Environment.IsEnvironment("Testing");
 
 builder.Services.AddControllers()
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
@@ -23,9 +32,15 @@ builder.Services.AddOpenApi(options =>
     });
 });
 
+// ---------- Banco: Postgres (Neon) ----------
 builder.Services.AddDbContext<FilmotecaContext>(opt =>
     opt.UseNpgsql(builder.Configuration.GetConnectionString("Filmoteca")
         ?? throw new InvalidOperationException("Connection string Filmoteca não configurada (ConnectionStrings__Filmoteca).")));
+
+// Chaves do cookie de login no banco: o admin continua logado após reinícios do servidor
+builder.Services.AddDataProtection()
+    .SetApplicationName("Filmoteca")
+    .PersistKeysToDbContext<FilmotecaContext>();
 
 // ---------- TMDB ----------
 builder.Services.AddOptions<TmdbOptions>()
@@ -53,9 +68,11 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     .AddCookie(o =>
     {
         o.Cookie.Name = "filmoteca.admin";
-        o.Cookie.HttpOnly = true;                       // JavaScript não lê o cookie (proteção contra XSS)
-        o.Cookie.SameSite = SameSiteMode.Strict;        // não é enviado a partir de outros sites (proteção contra CSRF)
-        o.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest; // em produção (HTTPS) vira Secure
+        o.Cookie.HttpOnly = true;                 // JavaScript não lê o cookie (proteção contra XSS)
+        o.Cookie.SameSite = SameSiteMode.Strict;  // não é enviado a partir de outros sites (proteção contra CSRF)
+        o.Cookie.SecurePolicy = builder.Environment.IsProduction()
+            ? CookieSecurePolicy.Always           // produção: só trafega em HTTPS
+            : CookieSecurePolicy.SameAsRequest;   // dev e testes rodam em HTTP
         o.ExpireTimeSpan = TimeSpan.FromDays(7);
         o.SlidingExpiration = true;
 
@@ -74,7 +91,27 @@ builder.Services.AddRateLimiter(o =>
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 });
 
+// Atrás do proxy do Render: confia nos cabeçalhos X-Forwarded-* (IP real do visitante e HTTPS)
+builder.Services.Configure<ForwardedHeadersOptions>(o =>
+{
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    o.KnownNetworks.Clear();
+    o.KnownProxies.Clear();
+});
+
+// Health check leve: NÃO consulta o banco (não acorda o Neon nem gasta a cota gratuita)
+builder.Services.AddHealthChecks();
+
 var app = builder.Build();
+
+app.UseForwardedHeaders();
+
+// Aplica migrations pendentes ao subir (simples e suficiente para uma instância só)
+if (!emTestes)
+{
+    using var escopo = app.Services.CreateScope();
+    escopo.ServiceProvider.GetRequiredService<FilmotecaContext>().Database.Migrate();
+}
 
 if (app.Environment.IsDevelopment())
 {
@@ -83,11 +120,21 @@ if (app.Environment.IsDevelopment())
     app.MapGet("/", () => Results.Redirect("/scalar")).ExcludeFromDescription();
 }
 
-app.UseHttpsRedirection();
+// Em produção, a pasta wwwroot contém o Angular compilado
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
+
 app.MapControllers();
+app.MapHealthChecks("/health");
+
+// Rota de API inexistente: 404 de verdade (e não a página do Angular)
+app.MapFallback("/api/{**rota}", () => Results.NotFound());
+// Qualquer outra rota (/filmes/5, /estatisticas...) é do Angular: entrega o index.html
+app.MapFallbackToFile("index.html");
 
 app.Run();
 
