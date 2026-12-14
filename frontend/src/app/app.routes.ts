@@ -21,8 +21,7 @@ export const routes: Routes = [
   {
     path: 'estatisticas',
     title: 'Estatísticas · Filmoteca',
-    loadComponent: () => import('./paginas/em-construcao').then(m => m.EmConstrucao),
-    data: { titulo: 'Estatísticas' }
+    loadComponent: () => import('./paginas/estatisticas/estatisticas').then(m => m.EstatisticasPagina)
   },
   { path: '**', redirectTo: 'filmes' }
 ];

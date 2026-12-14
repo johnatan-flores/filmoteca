@@ -1,0 +1,106 @@
+<h1>Estatísticas</h1>
+
+@if (erro(); as m) {
+  <p class="erro">{{ m }}</p>
+}
+@if (carregando()) {
+  <p class="info">Carregando...</p>
+}
+
+@if (dados(); as d) {
+  @if (d.totalFilmes === 0) {
+    <div class="vazio">
+      <p>Sua filmoteca ainda está vazia. Adicione filmes para ver as estatísticas.</p>
+      <a routerLink="/adicionar" class="botao">+ Adicionar filme</a>
+    </div>
+  } @else {
+    <div class="cartoes">
+      <div class="cartao">
+        <span class="valor">{{ d.totalFilmes }}</span>
+        <span class="rotulo">Filmes na filmoteca</span>
+      </div>
+      <div class="cartao">
+        <span class="valor">{{ d.totalAssistidos }}</span>
+        <span class="rotulo">Assistidos</span>
+      </div>
+      <div class="cartao">
+        <span class="valor">{{ d.totalQueroAssistir }}</span>
+        <span class="rotulo">Quero assistir</span>
+      </div>
+      <div class="cartao">
+        <span class="valor">{{ d.notaMedia !== null ? (d.notaMedia | number: '1.1-1') : '—' }}</span>
+        <span class="rotulo">Nota média</span>
+        @if (d.notaMedia !== null) {
+          <app-estrelas [nota]="notaMediaArredondada()" />
+        }
+      </div>
+    </div>
+
+    <div class="paineis">
+      <section class="painel largo">
+        <h2>Assistidos por mês</h2>
+        <div class="colunas" role="img" aria-label="Filmes assistidos nos últimos 12 meses">
+          @for (m of d.assistidosPorMes; track m.mes) {
+            <div class="coluna" [title]="m.quantidade + ' filme(s)'">
+              <div class="area">
+                <div class="barra" [style.height.%]="percentual(m.quantidade, maxMes())">
+                  @if (m.quantidade) { <span class="qtd">{{ m.quantidade }}</span> }
+                </div>
+              </div>
+              <span class="mes">{{ m.mes + '-01' | date: 'MMM' }}</span>
+            </div>
+          }
+        </div>
+      </section>
+
+      <section class="painel">
+        <h2>Distribuição de notas</h2>
+        <ul class="barras">
+          @for (n of notasDesc(); track n.nota) {
+            <li>
+              <span class="rotulo-barra">{{ n.nota }} ★</span>
+              <div class="trilho">
+                <div class="preenchimento" [style.width.%]="percentual(n.quantidade, maxNota())"></div>
+              </div>
+              <span class="qtd">{{ n.quantidade }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+
+      <section class="painel">
+        <h2>Gêneros mais assistidos</h2>
+        @if (d.topGeneros.length === 0) {
+          <p class="info">Nenhum filme assistido ainda.</p>
+        }
+        <ul class="barras">
+          @for (g of d.topGeneros; track g.genero) {
+            <li [title]="g.notaMedia !== null ? 'Nota média: ' + (g.notaMedia | number: '1.1-1') : 'Sem notas'">
+              <span class="rotulo-barra">{{ g.genero }}</span>
+              <div class="trilho">
+                <div class="preenchimento genero" [style.width.%]="percentual(g.quantidade, maxGenero())"></div>
+              </div>
+              <span class="qtd">{{ g.quantidade }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+
+      @if (d.ultimoAssistido; as u) {
+        <section class="painel largo">
+          <h2>Último assistido</h2>
+          <a class="ultimo" [routerLink]="['/filmes', u.id]">
+            @if (posterUltimo(); as url) {
+              <img [src]="url" [alt]="'Pôster de ' + u.titulo" />
+            }
+            <div>
+              <strong>{{ u.titulo }}</strong>
+              <span class="info">Assistido em {{ u.dataAssistido | date: 'dd/MM/yyyy' }}</span>
+              @if (u.nota) { <app-estrelas [nota]="u.nota" /> }
+            </div>
+          </a>
+        </section>
+      }
+    </div>
+  }
+}
