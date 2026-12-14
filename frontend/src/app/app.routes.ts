@@ -17,8 +17,7 @@ export const routes: Routes = [
   {
     path: 'adicionar',
     title: 'Adicionar filme · Filmoteca',
-    loadComponent: () => import('./paginas/em-construcao').then(m => m.EmConstrucao),
-    data: { titulo: 'Adicionar filme' }
+    loadComponent: () => import('./paginas/adicionar/adicionar').then(m => m.AdicionarPagina)
   },
   {
     path: 'estatisticas',

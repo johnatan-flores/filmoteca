@@ -1,0 +1,76 @@
+<h1>Adicionar filme</h1>
+<p class="info">Busque no TMDB e adicione à sua filmoteca com um clique.</p>
+
+<input type="search" class="busca" placeholder="Ex.: Cidade de Deus, Duna, Toy Story..."
+       aria-label="Buscar filme no TMDB" autofocus
+       [value]="termo()" (input)="definirTermo($any($event.target).value)" />
+
+@if (mensagem(); as m) {
+  <p class="sucesso">✓ {{ m }}</p>
+}
+@if (erro(); as m) {
+  <p class="erro">{{ m }}</p>
+}
+@if (carregando()) {
+  <p class="info">Buscando...</p>
+}
+
+@if (resultado(); as r) {
+  @if (r.resultados.length === 0) {
+    <p class="info">Nenhum filme encontrado para "{{ termo() }}".</p>
+  } @else {
+    <p class="info">{{ r.totalResultados }} resultado(s)</p>
+
+    <ul class="lista" [class.atualizando]="carregando()">
+      @for (f of r.resultados; track f.tmdbId) {
+        <li class="item">
+          <div class="poster">
+            @if (f.posterUrl) {
+              <img [src]="f.posterUrl" [alt]="'Pôster de ' + f.titulo" loading="lazy" />
+            } @else {
+              <div class="sem-poster">🎬</div>
+            }
+          </div>
+
+          <div class="detalhes">
+            <h3>
+              {{ f.titulo }}
+              @if (f.ano) { <span class="ano">({{ f.ano }})</span> }
+            </h3>
+            @if (f.tituloOriginal && f.tituloOriginal !== f.titulo) {
+              <p class="original">{{ f.tituloOriginal }}</p>
+            }
+            <p class="sinopse">{{ f.sinopse || 'Sem sinopse disponível.' }}</p>
+
+            <div class="acoes">
+              @if (idNaFilmoteca(f); as id) {
+                <a class="botao secundario" [routerLink]="['/filmes', id]">✓ Adicionado · ver detalhes</a>
+              } @else if (f.jaCadastrado) {
+                <span class="selo">✓ Já está na sua filmoteca</span>
+              } @else {
+                <button type="button" class="botao" [disabled]="importando() !== null"
+                        (click)="importar(f, 'Assistido')">
+                  {{ importando() === f.tmdbId ? 'Adicionando...' : '✓ Já assisti' }}
+                </button>
+                <button type="button" class="botao secundario" [disabled]="importando() !== null"
+                        (click)="importar(f, 'QueroAssistir')">
+                  + Quero assistir
+                </button>
+              }
+            </div>
+          </div>
+        </li>
+      }
+    </ul>
+
+    @if (r.totalPaginas > 1) {
+      <nav class="paginacao" aria-label="Paginação">
+        <button type="button" class="botao secundario" [disabled]="r.pagina <= 1"
+                (click)="irPara(r.pagina - 1)">‹ Anterior</button>
+        <span>Página {{ r.pagina }} de {{ r.totalPaginas }}</span>
+        <button type="button" class="botao secundario" [disabled]="r.pagina >= r.totalPaginas"
+                (click)="irPara(r.pagina + 1)">Próxima ›</button>
+      </nav>
+    }
+  }
+}
