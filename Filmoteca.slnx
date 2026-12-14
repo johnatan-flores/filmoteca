@@ -2,4 +2,7 @@
   <Folder Name="/backend/">
     <Project Path="backend/Filmoteca.Api/Filmoteca.Api.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Filmoteca.Api.Tests/Filmoteca.Api.Tests.csproj" />
+  </Folder>
 </Solution>

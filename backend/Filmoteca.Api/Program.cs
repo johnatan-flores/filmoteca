@@ -56,3 +56,6 @@ app.UseHttpsRedirection();
 app.MapControllers();
 
 app.Run();
+
+// Torna a classe Program visível para o projeto de testes (WebApplicationFactory<Program>)
+public partial class Program { }
