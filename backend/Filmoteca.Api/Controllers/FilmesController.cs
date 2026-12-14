@@ -10,18 +10,84 @@ namespace Filmoteca.Api.Controllers;
 [Route("api/[controller]")]
 public class FilmesController(FilmotecaContext db) : ControllerBase
 {
-    // GET api/filmes?status=Assistido
+    // GET api/filmes?termo=matrix&genero=Ação&ordenarPor=Nota&direcao=Desc&pagina=1
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<FilmeRespostaDto>>> Listar(
-        [FromQuery] StatusFilme? status, CancellationToken ct)
+    public async Task<ActionResult<PaginaDto<FilmeRespostaDto>>> Listar(
+        [FromQuery] FiltroFilmesDto filtro, CancellationToken ct)
     {
-        var query = db.Filmes.AsNoTracking();
+        var pagina = filtro.Pagina ?? 1;
+        var tamanho = filtro.TamanhoPagina ?? 20;
 
-        if (status is not null)
-            query = query.Where(f => f.Status == status);
+        // Cada filtro só entra na consulta se foi informado; o EF gera um único SQL no final
+        var query = db.Filmes.AsNoTracking().AsQueryable();
 
-        var filmes = await query.OrderByDescending(f => f.Id).ToListAsync(ct);
-        return Ok(filmes.Select(f => f.ParaResposta()));
+        if (filtro.Status is not null)
+            query = query.Where(f => f.Status == filtro.Status);
+
+        if (!string.IsNullOrWhiteSpace(filtro.Termo))
+        {
+            var padrao = $"%{filtro.Termo.Trim()}%";
+            query = query.Where(f =>
+                EF.Functions.Like(f.Titulo, padrao) ||
+                (f.TituloOriginal != null && EF.Functions.Like(f.TituloOriginal, padrao)));
+        }
+
+        if (!string.IsNullOrWhiteSpace(filtro.Genero))
+        {
+            var genero = filtro.Genero.Trim().ToLower();
+            query = query.Where(f => f.Generos.Any(g => g.ToLower() == genero));
+        }
+
+        if (filtro.AnoDe is not null)
+            query = query.Where(f => f.Ano >= filtro.AnoDe);
+
+        if (filtro.AnoAte is not null)
+            query = query.Where(f => f.Ano <= filtro.AnoAte);
+
+        if (filtro.NotaMinima is not null)
+            query = query.Where(f => f.Nota >= filtro.NotaMinima);
+
+        var desc = (filtro.Direcao ?? DirecaoOrdenacao.Desc) == DirecaoOrdenacao.Desc;
+
+        var ordenada = (filtro.OrdenarPor ?? OrdenacaoFilmes.Recentes) switch
+        {
+            OrdenacaoFilmes.Titulo => desc ? query.OrderByDescending(f => f.Titulo) : query.OrderBy(f => f.Titulo),
+            OrdenacaoFilmes.Ano => desc ? query.OrderByDescending(f => f.Ano) : query.OrderBy(f => f.Ano),
+            OrdenacaoFilmes.Nota => desc ? query.OrderByDescending(f => f.Nota) : query.OrderBy(f => f.Nota),
+            OrdenacaoFilmes.DataAssistido => desc ? query.OrderByDescending(f => f.DataAssistido) : query.OrderBy(f => f.DataAssistido),
+            _ => desc ? query.OrderByDescending(f => f.Id) : query.OrderBy(f => f.Id)
+        };
+
+        // Desempate pelo Id: garante ordem estável entre páginas
+        var consultaFinal = ordenada.ThenBy(f => f.Id);
+
+        var total = await query.CountAsync(ct);
+        var filmes = await consultaFinal
+            .Skip((pagina - 1) * tamanho)
+            .Take(tamanho)
+            .ToListAsync(ct);
+
+        return Ok(new PaginaDto<FilmeRespostaDto>(
+            filmes.Select(f => f.ParaResposta()).ToList(),
+            pagina,
+            tamanho,
+            total,
+            (int)Math.Ceiling(total / (double)tamanho)));
+    }
+
+    // GET api/filmes/generos
+    [HttpGet("generos")]
+    public async Task<ActionResult<IEnumerable<string>>> ListarGeneros(CancellationToken ct)
+    {
+        var listas = await db.Filmes.AsNoTracking().Select(f => f.Generos).ToListAsync(ct);
+
+        var generos = listas
+            .SelectMany(g => g)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Order(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        return Ok(generos);
     }
 
     // GET api/filmes/5
@@ -78,7 +144,7 @@ public class FilmesController(FilmotecaContext db) : ControllerBase
         }
 
         filme.Status = StatusFilme.Assistido;
-        filme.Nota = dto.Nota;
+        filme.Nota = dto.Nota ?? filme.Nota;   // PATCH: null = manter o valor atual
         filme.Review = dto.Review?.Trim() ?? filme.Review;
         filme.DataAssistido = dto.DataAssistido ?? hoje;
         filme.AtualizadoEm = DateTime.UtcNow;
