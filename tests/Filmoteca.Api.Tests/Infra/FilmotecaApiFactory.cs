@@ -17,6 +17,8 @@ public class FilmotecaApiFactory : WebApplicationFactory<Program>
     private readonly string _arquivoBanco =
         Path.Combine(Path.GetTempPath(), $"filmoteca-testes-{Guid.NewGuid():N}.db");
 
+    public const string SenhaAdmin = "senha-de-teste-123";
+
     public TmdbFalso Tmdb { get; } = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -27,7 +29,8 @@ public class FilmotecaApiFactory : WebApplicationFactory<Program>
         builder.ConfigureAppConfiguration(config => config.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["ConnectionStrings:Filmoteca"] = $"Data Source={_arquivoBanco}",
-            ["Tmdb:Token"] = "token-de-teste"
+            ["Tmdb:Token"] = "token-de-teste",
+            ["Admin:Senha"] = FilmotecaApiFactory.SenhaAdmin
         }));
 
         builder.ConfigureTestServices(services =>

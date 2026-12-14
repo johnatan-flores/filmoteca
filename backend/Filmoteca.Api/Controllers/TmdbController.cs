@@ -3,11 +3,13 @@ using Filmoteca.Api.Data;
 using Filmoteca.Api.Dtos;
 using Filmoteca.Api.Models;
 using Filmoteca.Api.Tmdb;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace Filmoteca.Api.Controllers;
 
+[Authorize]
 [ApiController]
 [Route("api/[controller]")]
 public class TmdbController(TmdbClient tmdb, FilmotecaContext db, ILogger<TmdbController> logger) : ControllerBase

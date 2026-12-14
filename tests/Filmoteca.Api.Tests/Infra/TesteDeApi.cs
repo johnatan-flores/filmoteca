@@ -9,11 +9,21 @@ namespace Filmoteca.Api.Tests.Infra;
 public abstract class TesteDeApi : IDisposable
 {
     protected readonly FilmotecaApiFactory Factory = new();
+
+    // Client: logado como admin (o cookie de sessão é guardado automaticamente)
     protected readonly HttpClient Client;
+
+    // Anonimo: visitante sem login
+    protected readonly HttpClient Anonimo;
 
     protected TesteDeApi()
     {
         Client = Factory.CreateClient();
+        Anonimo = Factory.CreateClient();
+
+        var login = Client.PostAsJsonAsync("/api/auth/entrar",
+            new LoginDto { Senha = FilmotecaApiFactory.SenhaAdmin }).GetAwaiter().GetResult();
+        login.EnsureSuccessStatusCode();
     }
 
     protected async Task<FilmeRespostaDto> CriarFilmeAsync(
@@ -44,6 +54,7 @@ public abstract class TesteDeApi : IDisposable
     public void Dispose()
     {
         Client.Dispose();
+        Anonimo.Dispose();
         Factory.Dispose();
         GC.SuppressFinalize(this);
     }

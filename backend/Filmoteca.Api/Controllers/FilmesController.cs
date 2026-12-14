@@ -1,6 +1,7 @@
 using Filmoteca.Api.Data;
 using Filmoteca.Api.Dtos;
 using Filmoteca.Api.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -99,6 +100,7 @@ public class FilmesController(FilmotecaContext db) : ControllerBase
     }
 
     // POST api/filmes
+    [Authorize]
     [HttpPost]
     public async Task<ActionResult<FilmeRespostaDto>> Criar(FilmeEntradaDto dto, CancellationToken ct)
     {
@@ -113,6 +115,7 @@ public class FilmesController(FilmotecaContext db) : ControllerBase
     }
 
     // PUT api/filmes/5
+    [Authorize]
     [HttpPut("{id:int}")]
     public async Task<ActionResult<FilmeRespostaDto>> Atualizar(int id, FilmeEntradaDto dto, CancellationToken ct)
     {
@@ -129,6 +132,7 @@ public class FilmesController(FilmotecaContext db) : ControllerBase
     }
 
     // PATCH api/filmes/5/assistir
+    [Authorize]
     [HttpPatch("{id:int}/assistir")]
     public async Task<ActionResult<FilmeRespostaDto>> MarcarComoAssistido(
         int id, MarcarAssistidoDto dto, CancellationToken ct)
@@ -154,6 +158,7 @@ public class FilmesController(FilmotecaContext db) : ControllerBase
     }
 
     // DELETE api/filmes/5
+    [Authorize]
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Remover(int id, CancellationToken ct)
     {
