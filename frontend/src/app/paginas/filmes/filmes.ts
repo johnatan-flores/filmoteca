@@ -3,6 +3,7 @@ import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-i
 import { RouterLink } from '@angular/router';
 import { catchError, debounceTime, of, switchMap, tap } from 'rxjs';
 import { CartaoFilme } from '../../componentes/cartao-filme';
+import { AuthService } from '../../core/auth';
 import { mensagemDeErro } from '../../core/erros';
 import { FilmesApi } from '../../core/filmes-api';
 import {
@@ -19,6 +20,7 @@ type FiltroStatus = '' | StatusFilme;
 })
 export class FilmesPagina {
   private readonly api = inject(FilmesApi);
+  readonly admin = inject(AuthService).admin;
 
   readonly abas: readonly { valor: FiltroStatus; rotulo: string }[] = [
     { valor: '', rotulo: 'Todos' },

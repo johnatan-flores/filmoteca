@@ -1,17 +1,19 @@
 import { registerLocaleData } from '@angular/common';
-import { provideHttpClient, withFetch } from '@angular/common/http';
+import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import localePt from '@angular/common/locales/pt';
-import { ApplicationConfig, LOCALE_ID } from '@angular/core';
+import { ApplicationConfig, LOCALE_ID, inject, provideAppInitializer } from '@angular/core';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { routes } from './app.routes';
+import { AuthService, sessaoInterceptor } from './core/auth';
 
-// Datas e números no formato brasileiro (14/12/2026, 4,5)
 registerLocaleData(localePt);
 
 export const appConfig: ApplicationConfig = {
   providers: [
-    provideRouter(routes, withComponentInputBinding()), // parâmetros de rota viram input()
-    provideHttpClient(withFetch()),
-    { provide: LOCALE_ID, useValue: 'pt-BR' }
+    provideRouter(routes, withComponentInputBinding()),
+    provideHttpClient(withFetch(), withInterceptors([sessaoInterceptor])),
+    { provide: LOCALE_ID, useValue: 'pt-BR' },
+    // Descobre se já existe sessão de admin antes de a tela aparecer
+    provideAppInitializer(() => inject(AuthService).carregarSessao())
   ]
 };

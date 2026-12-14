@@ -44,7 +44,7 @@
   @if (r.itens.length === 0) {
     <div class="vazio">
       <p>Nenhum filme encontrado com esses filtros.</p>
-      <a routerLink="/adicionar" class="botao">+ Adicionar filme</a>
+      @if (admin()) { <a routerLink="/adicionar" class="botao">+ Adicionar filme</a> }
     </div>
   } @else {
     <div class="grade" [class.atualizando]="carregando()">

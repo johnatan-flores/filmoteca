@@ -35,57 +35,77 @@
       <p class="sinopse">{{ f.sinopse || 'Sem sinopse disponível.' }}</p>
       <p class="datas">Adicionado em {{ f.criadoEm | date: 'dd/MM/yyyy' }}</p>
 
-      <section class="avaliacao">
-        <h2>Minha avaliação</h2>
+      @if (admin()) {
+        <section class="avaliacao">
+          <h2>Minha avaliação</h2>
 
-        <div class="alternador" role="radiogroup" aria-label="Status do filme">
-          <button type="button" role="radio" [class.ativo]="!assistido()"
-                  [attr.aria-checked]="!assistido()" (click)="definirStatus('QueroAssistir')">
-            Quero assistir
-          </button>
-          <button type="button" role="radio" [class.ativo]="assistido()"
-                  [attr.aria-checked]="assistido()" (click)="definirStatus('Assistido')">
-            ✓ Já assisti
-          </button>
-        </div>
-
-        @if (assistido()) {
-          <div class="campo">
-            <span class="rotulo">Nota</span>
-            <div class="linha">
-              <app-estrelas [(nota)]="nota" [editavel]="true" />
-              <span class="dica">{{ nota() ? nota() + ' de 5' : 'Clique nas estrelas para avaliar' }}</span>
-            </div>
+          <div class="alternador" role="radiogroup" aria-label="Status do filme">
+            <button type="button" role="radio" [class.ativo]="!assistido()"
+                    [attr.aria-checked]="!assistido()" (click)="definirStatus('QueroAssistir')">
+              Quero assistir
+            </button>
+            <button type="button" role="radio" [class.ativo]="assistido()"
+                    [attr.aria-checked]="assistido()" (click)="definirStatus('Assistido')">
+              ✓ Já assisti
+            </button>
           </div>
 
-          <label class="campo">
-            <span class="rotulo">Assistido em</span>
-            <input type="date" [max]="hoje" [value]="dataAssistido()"
-                   (input)="dataAssistido.set($any($event.target).value)" />
-          </label>
-        }
+          @if (assistido()) {
+            <div class="campo">
+              <span class="rotulo">Nota</span>
+              <div class="linha">
+                <app-estrelas [(nota)]="nota" [editavel]="true" />
+                <span class="dica">{{ nota() ? nota() + ' de 5' : 'Clique nas estrelas para avaliar' }}</span>
+              </div>
+            </div>
 
-        <label class="campo">
-          <span class="rotulo">Review</span>
-          <textarea rows="5" maxlength="2000" placeholder="O que você achou do filme?"
-                    [value]="review()" (input)="review.set($any($event.target).value)"></textarea>
-          <span class="dica">{{ review().length }}/2000</span>
-        </label>
-
-        @if (mensagem(); as m) {
-          <p class="sucesso">✓ {{ m }}</p>
-        }
-
-        <div class="acoes">
-          <button type="button" class="botao" [disabled]="!alterado() || salvando()" (click)="salvar()">
-            {{ salvando() ? 'Salvando...' : 'Salvar' }}
-          </button>
-          @if (alterado()) {
-            <button type="button" class="botao secundario" (click)="descartar()">Descartar</button>
+            <label class="campo">
+              <span class="rotulo">Assistido em</span>
+              <input type="date" [max]="hoje" [value]="dataAssistido()"
+                     (input)="dataAssistido.set($any($event.target).value)" />
+            </label>
           }
-          <button type="button" class="botao perigo" (click)="remover()">Remover</button>
-        </div>
-      </section>
+
+          <label class="campo">
+            <span class="rotulo">Review</span>
+            <textarea rows="5" maxlength="2000" placeholder="O que você achou do filme?"
+                      [value]="review()" (input)="review.set($any($event.target).value)"></textarea>
+            <span class="dica">{{ review().length }}/2000</span>
+          </label>
+
+          @if (mensagem(); as m) {
+            <p class="sucesso">✓ {{ m }}</p>
+          }
+
+          <div class="acoes">
+            <button type="button" class="botao" [disabled]="!alterado() || salvando()" (click)="salvar()">
+              {{ salvando() ? 'Salvando...' : 'Salvar' }}
+            </button>
+            @if (alterado()) {
+              <button type="button" class="botao secundario" (click)="descartar()">Descartar</button>
+            }
+            <button type="button" class="botao perigo" (click)="remover()">Remover</button>
+          </div>
+        </section>
+      } @else {
+        <section class="avaliacao">
+          <h2>Avaliação</h2>
+          @if (f.status === 'Assistido') {
+            <div class="linha">
+              <app-estrelas [nota]="f.nota" />
+              <span class="dica">
+                {{ f.nota ? f.nota + ' de 5' : 'Sem nota' }}
+                @if (f.dataAssistido) { · assistido em {{ f.dataAssistido | date: 'dd/MM/yyyy' }} }
+              </span>
+            </div>
+            @if (f.review) {
+              <blockquote class="review">{{ f.review }}</blockquote>
+            }
+          } @else {
+            <p class="info">Na lista "Quero assistir".</p>
+          }
+        </section>
+      }
     </div>
   </article>
 }

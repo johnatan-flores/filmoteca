@@ -14,3 +14,8 @@ nav a.ativo { color: #fff; background: var(--destaque-suave); box-shadow: inset 
 
 .rodape { text-align: center; font-size: .8rem; color: var(--texto-suave);
           padding: 1.5rem 2rem; border-top: 1px solid var(--borda); }
+
+nav .entrar, nav .sair { margin-left: .5rem; border: 1px solid var(--borda); }
+nav .sair { background: none; color: var(--texto-suave); padding: .45rem .9rem;
+            border-radius: 8px; cursor: pointer; }
+nav .sair:hover { color: var(--texto); background: var(--superficie-2); }

@@ -2,8 +2,15 @@
   <a routerLink="/" class="logo">🎬 Filmoteca</a>
   <nav>
     <a routerLink="/filmes" routerLinkActive="ativo">Minha filmoteca</a>
-    <a routerLink="/adicionar" routerLinkActive="ativo">Adicionar filme</a>
+    @if (auth.admin()) {
+      <a routerLink="/adicionar" routerLinkActive="ativo">Adicionar filme</a>
+    }
     <a routerLink="/estatisticas" routerLinkActive="ativo">Estatísticas</a>
+    @if (auth.admin()) {
+      <button type="button" class="sair" (click)="sair()">Sair</button>
+    } @else {
+      <a routerLink="/entrar" routerLinkActive="ativo" class="entrar">Entrar</a>
+    }
   </nav>
 </header>
 

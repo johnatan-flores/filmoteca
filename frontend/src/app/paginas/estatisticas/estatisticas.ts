@@ -4,6 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, of } from 'rxjs';
 import { Estrelas } from '../../componentes/estrelas';
+import { AuthService } from '../../core/auth';
 import { mensagemDeErro } from '../../core/erros';
 import { FilmesApi } from '../../core/filmes-api';
 import { posterUrl } from '../../core/modelos';
@@ -16,6 +17,7 @@ import { posterUrl } from '../../core/modelos';
 })
 export class EstatisticasPagina {
   private readonly api = inject(FilmesApi);
+  readonly admin = inject(AuthService).admin;
 
   readonly erro = signal<string | null>(null);
 

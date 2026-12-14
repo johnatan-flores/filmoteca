@@ -5,6 +5,7 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, of, switchMap, tap } from 'rxjs';
 import { Estrelas } from '../../componentes/estrelas';
+import { AuthService } from '../../core/auth';
 import { mensagemDeErro } from '../../core/erros';
 import { FilmesApi } from '../../core/filmes-api';
 import { Filme, FilmeEntrada, StatusFilme, posterUrl } from '../../core/modelos';
@@ -24,6 +25,7 @@ function hojeIso(): string {
 export class DetalhePagina {
   private readonly api = inject(FilmesApi);
   private readonly router = inject(Router);
+  readonly admin = inject(AuthService).admin;
 
   // ":id" da rota chega aqui (withComponentInputBinding), convertido para número
   readonly id = input.required({ transform: numberAttribute });

@@ -11,7 +11,7 @@
   @if (d.totalFilmes === 0) {
     <div class="vazio">
       <p>Sua filmoteca ainda está vazia. Adicione filmes para ver as estatísticas.</p>
-      <a routerLink="/adicionar" class="botao">+ Adicionar filme</a>
+      @if (admin()) { <a routerLink="/adicionar" class="botao">+ Adicionar filme</a> }
     </div>
   } @else {
     <div class="cartoes">
