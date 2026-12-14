@@ -485,3 +485,7 @@ $RECYCLE.BIN/
 *.db
 *.db-shm
 *.db-wal
+
+# ferramenta de capturas
+ferramentas/capturas/node_modules/
+ferramentas/capturas/videos/
